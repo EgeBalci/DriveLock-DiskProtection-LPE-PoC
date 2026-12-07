@@ -1,0 +1,15 @@
+# Static-only evidence commands (driver never loaded or executed)
+sha256sum c02d13301a2c9194726f25ac04c012ce/DLCrypt.sys
+rabin2 -I DLCrypt.sys            # PE32+, AMD64, Native subsystem, signed, PDB DLCrypt.pdb
+rabin2 -S DLCrypt.sys            # sections incl. RWX INIT
+rabin2 -i DLCrypt.sys            # imports
+rabin2 -V DLCrypt.sys            # version resources (DriveLock SE, 26.2.2.19868)
+rabin2 -zz DLCrypt.sys | grep -iE 'device|dosdevices'
+r2 -c 'aaa; pdf @ entry0; pdf @ fcn.1400620e0' DLCrypt.sys          # DriverEntry, IoCreateDevice, MajorFunction table
+r2 -c 'aaa; af @ 0x1400121c0; pdr @ 0x1400121c0' DLCrypt.sys        # common dispatch
+r2 -c 'aaa; pdr @ fcn.140012640' DLCrypt.sys                         # IOCTL handler
+r2 -c 'aaa; axt @ sym.imp.ntoskrnl.exe_ZwCreateFile' DLCrypt.sys     # (and other key imports)
+r2 -c 'aaa; pd 60 @ 0x1400147f0' DLCrypt.sys                         # ZwCreateFile args in mount routine
+r2 -c 'aaa; pd 20 @ 0x140014690; pd 30 @ 0x14001479a' DLCrypt.sys    # disposition / share selection
+r2 -c 'aaa; pd 14 @ 0x1400128db' DLCrypt.sys                         # IOCTL 0x72008 ZwCreateFile args
+REA/Ghidra procedure_pseudo_code: 0x140012640 0x140014320 0x140012450 0x140013550 0x1400137a0 0x140014610 0x140014550
